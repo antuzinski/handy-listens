@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Handy Listens",
   "version": "0.10.0",
-  "identifier": "com.pais.handy",
+  "identifier": "com.antuzinski.handylistens",
   "build": {
     "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:1420",
@@ -27,6 +27,7 @@
     "active": true,
       "createUpdaterArtifacts": false,
     "targets": "all",
+    "publisher": "antuzinski",
     "resources": ["resources/**/*"],
     "license": "MIT",
     "icon": [

@@ -15,6 +15,7 @@ mod input;
 mod llm_client;
 mod managers;
 mod memory;
+mod migration;
 mod overlay;
 mod paste_tx;
 pub mod portable;
@@ -150,6 +151,11 @@ fn apply_startup_activation_policy(app: &mut tauri::App, headless_mode: bool) {
     if headless_mode {
         return;
     }
+
+    // This is the first settings read on macOS, before setup runs. Migrate
+    // legacy data first so the store cannot cache or save fresh defaults over
+    // the settings we intend to import. Setup skips its migration on this path.
+    migration::migrate_legacy_data(app.handle());
 
     let cli_args = app.state::<CliArgs>().inner().clone();
     let settings = settings::get_settings(app.handle());
@@ -910,6 +916,15 @@ pub fn run(cli_args: CliArgs) {
             );
 
             specta_builder.mount_events(app);
+
+            // One-time copy of the user's data from the legacy com.pais.handy
+            // dir; must run before anything (settings store, models, history,
+            // dictionary, webview, headless transcription) touches the app
+            // data dir. macOS GUI startup already migrated before choosing its
+            // initial activation policy, so do not consume a second retry.
+            if !cfg!(target_os = "macos") || headless_mode {
+                migration::migrate_legacy_data(app.handle());
+            }
 
             // Headless one-shot path (`--transcribe-file` / `--list-devices` /
             // `--list-models`): initialize only what transcription needs — the
