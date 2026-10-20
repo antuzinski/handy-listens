@@ -1,6 +1,7 @@
 use crate::audio_toolkit::{
-    apply_custom_words, detect_output_language, normalize_transcription_output,
-    remove_filler_words, OutputLanguageEvidence,
+    apply_custom_words, detect_output_language, fix_word_boundary_glue,
+    normalize_transcription_output, remove_filler_words, remove_hallucinated_sentences,
+    remove_repeated_sentences, OutputLanguageEvidence,
 };
 use crate::chinese_script::{convert_chinese_script, ChineseVariety};
 use crate::managers::audio::AudioRecordingManager;
@@ -1826,17 +1827,6 @@ fn post_process_transcription_text(
 ) -> String {
     let converts_script = settings.chinese_script != ChineseScript::AsTranscribed;
     fail_open_text_transform(raw, |raw| {
-        let raw = if is_whisper {
-            clean_whisper_repetitions_and_hallucinations(&raw)
-        } else {
-            raw
-        };
-        let raw = if is_breeze {
-            restore_breeze_word_boundaries(&raw)
-        } else {
-            raw
-        };
-
         // Last-resort language evidence: confidence-gated detection from the
         // transcribed text itself, constrained to the model's languages. Only
         // consulted when it can change the outcome (built-in gated fillers or
@@ -1884,96 +1874,32 @@ fn post_process_transcription_text(
         // including whisper, whose custom words only reach the decode prompt.
         let corrected = crate::dictionary::current().apply(&corrected);
 
+        // Breeze ASR's Mandarin code-switch training glues sentence boundaries
+        // on Cyrillic and Cyrillic↔Latin output. Independent of the filler
+        // toggle and after script/custom-word conversion (order from Klava).
+        let unglued = if is_breeze {
+            fix_word_boundary_glue(&corrected)
+        } else {
+            corrected
+        };
+
         let without_fillers = remove_filler_words(
-            &corrected,
+            &unglued,
             &output_language,
             &settings.custom_filler_words,
             settings.filler_word_removal_enabled,
         );
+        let normalized = normalize_transcription_output(&without_fillers);
 
-        normalize_transcription_output(&without_fillers)
+        // Whisper-family models loop and hallucinate on silence/noise. These
+        // whole-sentence cleanups complement the bounded previous-token
+        // context and stay on when filler removal is off.
+        if is_whisper {
+            remove_hallucinated_sentences(&remove_repeated_sentences(&normalized))
+        } else {
+            normalized
+        }
     })
-}
-
-fn clean_whisper_repetitions_and_hallucinations(text: &str) -> String {
-    let mut kept = Vec::new();
-    let mut previous = String::new();
-
-    for sentence in split_transcription_sentences(text) {
-        let sentence = sentence.trim();
-        if sentence.is_empty() {
-            continue;
-        }
-
-        let artifact = sentence
-            .trim_matches(|c: char| " \t\r\n.!?…。？！\"“”«»".contains(c))
-            .to_lowercase();
-        let canonical: String = sentence
-            .chars()
-            .filter(|c| c.is_alphanumeric())
-            .flat_map(char::to_lowercase)
-            .collect();
-        if matches!(
-            artifact.as_str(),
-            "продолжение следует" | "[музыка]" | "(музыка)" | "[music]" | "(music)"
-        ) || canonical == previous
-        {
-            continue;
-        }
-
-        previous = canonical;
-        kept.push(sentence);
-    }
-
-    kept.join(" ")
-}
-
-fn split_transcription_sentences(text: &str) -> Vec<&str> {
-    let mut sentences = Vec::new();
-    let mut start = 0;
-
-    for (index, character) in text.char_indices() {
-        if !matches!(character, '.' | '?' | '!' | '…' | '。' | '？' | '！') {
-            continue;
-        }
-
-        let punctuation_end = index + character.len_utf8();
-        let closing_chars = text[punctuation_end..]
-            .char_indices()
-            .take_while(|(_, next)| matches!(next, '"' | '”' | '»' | '’' | ')' | ']' | '）' | '】'))
-            .map(|(offset, next)| offset + next.len_utf8())
-            .last()
-            .unwrap_or(0);
-        let end = punctuation_end + closing_chars;
-        let followed_by_boundary = text[end..].chars().next().is_none_or(char::is_whitespace);
-
-        if followed_by_boundary {
-            sentences.push(&text[start..end]);
-            start = end;
-        }
-    }
-
-    if start < text.len() {
-        sentences.push(&text[start..]);
-    }
-    sentences
-}
-
-fn restore_breeze_word_boundaries(text: &str) -> String {
-    static CYRILLIC_LATIN: OnceLock<regex::Regex> = OnceLock::new();
-    static LATIN_CYRILLIC: OnceLock<regex::Regex> = OnceLock::new();
-    static GLUED_RUSSIAN_SENTENCE: OnceLock<regex::Regex> = OnceLock::new();
-
-    let cyrillic_latin =
-        CYRILLIC_LATIN.get_or_init(|| regex::Regex::new(r"([А-Яа-яЁё])([A-Za-z])").unwrap());
-    let latin_cyrillic =
-        LATIN_CYRILLIC.get_or_init(|| regex::Regex::new(r"([A-Za-z])([А-Яа-яЁё])").unwrap());
-    let glued_sentence = GLUED_RUSSIAN_SENTENCE
-        .get_or_init(|| regex::Regex::new(r"([а-яё])([А-ЯЁ][а-яё]+)").unwrap());
-
-    let text = glued_sentence.replace_all(text, "$1. $2");
-    let text = cyrillic_latin.replace_all(&text, "$1 $2");
-    latin_cyrillic.replace_all(&text, "$1 $2").to_string()
 }
 
 /// Characters to wait for before detecting the preview's language. A lone
@@ -2405,29 +2331,60 @@ mod tests {
 
     #[test]
     fn whisper_post_processing_removes_only_whole_sentence_artifacts() {
+        let settings = AppSettings {
+            filler_word_removal_enabled: false,
+            ..Default::default()
+        };
+        let clean = |text: &str| {
+            post_process_transcription_text(
+                text.to_string(),
+                &settings,
+                true,
+                &OutputLanguageEvidence::UserSelected("ru".to_string()),
+                &languages(&["ru", "en"]),
+                false,
+                true,
+            )
+        };
         assert_eq!(
-            clean_whisper_repetitions_and_hallucinations(
-                "Продолжение следует. Hello world. Hello world! [музыка]"
+            clean(
+                "Продолжение следует. Это длинное предложение. Это длинное предложение! [музыка]"
             ),
-            "Hello world."
+            "Это длинное предложение."
+        );
+        // Short deliberate doubles survive (Klava keeps "Да. Да.").
+        assert_eq!(clean("Да. Да."), "Да. Да.");
+        assert_eq!(
+            clean("Субтитры сделал DimaTorzok. Спасибо за просмотр."),
+            ""
         );
         assert_eq!(
-            clean_whisper_repetitions_and_hallucinations(
-                "Я сказал: «Продолжение следует», и ушёл."
-            ),
+            clean("Я сказал: «Продолжение следует», и ушёл."),
             "Я сказал: «Продолжение следует», и ушёл."
         );
         assert_eq!(
-            clean_whisper_repetitions_and_hallucinations("Use .NET tools. Then open file.txt."),
+            clean("Use .NET tools. Then open file.txt."),
             "Use .NET tools. Then open file.txt."
         );
     }
 
     #[test]
     fn breeze_cleanup_restores_script_and_sentence_boundaries() {
+        let settings = AppSettings {
+            filler_word_removal_enabled: false,
+            ..Default::default()
+        };
         assert_eq!(
-            restore_breeze_word_boundaries("кулинариейПочему это важно, тестAPI"),
-            "кулинарией. Почему это важно, тест API"
+            post_process_transcription_text(
+                "кулинариейПочему это важно, тестAPI".to_string(),
+                &settings,
+                false,
+                &OutputLanguageEvidence::UserSelected("ru".to_string()),
+                &languages(&["ru", "en"]),
+                true,
+                false,
+            ),
+            "кулинарией Почему это важно, тест API"
         );
     }
 

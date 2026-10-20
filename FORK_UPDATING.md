@@ -42,19 +42,19 @@ Klava сама вливает новые версии Handy, поэтому её
 - watchdog (`src-tauri/src/watchdog.rs`) и `handy-keys` из `egsok/handy-keys-fork` (rev `2a1ae0b`, просмотрен);
 - координатор: классификация тапа и удержания по времени события; восстановление хука и сверка клавиши отмены;
 - буфер обмена: зависший владелец не блокирует вставку, сохраняются все форматы;
-- кавычки в пути автозапуска Windows.
+- кавычки в пути автозапуска Windows;
+- обработка текста Whisper (`audio_toolkit/text.rs`): `remove_repeated_sentences`, `remove_hallucinated_sentences`, `fix_word_boundary_glue` и их тесты; порядок вызовов как в Klava.
 
 ### Что не взято и почему
 
 - бренд, тема, иконки, README и release notes Klava;
 - `transcription_prompt` (у нас свой `whisper_prompt` и пресеты);
 - свой ID и миграция данных (`migration.rs`), установщик, updater — запланированы отдельным релизом, см. [`docs/upstream-review-2026-10.md`](docs/upstream-review-2026-10.md);
-- обработка текста Klava (`audio_toolkit/text.rs`) — следующий шаг, этап 3 в том же документе.
 
 ## Функции форка, которые нельзя потерять
 
 - Captions: микрофон и системный звук в одной дорожке, выбор устройства системного звука;
-- Whisper: промпт и пресеты (`whisper_prompt`, `whisper_prompt_preset`), контекст 128 токенов, чистка повторов и галлюцинаций, границы слов Breeze;
+- Whisper: промпт и пресеты (`whisper_prompt`, `whisper_prompt_preset`), контекст 128 токенов;
 - словарь `dictionary.txt` и промпт чистки `cleanup_prompt.txt` (`src-tauri/src/dictionary/`);
 - каталог Whisper Turbo на 100 языков и поиск языка;
 - зелёная тема и слои выпадающих меню;
