@@ -128,7 +128,9 @@ fn play_audio_file(
         OutputStreamBuilder::from_default_device()?
     };
 
-    let stream_handle = stream_builder.open_stream()?;
+    let stream_handle = stream_builder
+        .with_buffer_size(rodio::cpal::BufferSize::Default)
+        .open_stream()?;
     let mixer = stream_handle.mixer();
 
     let file = File::open(path)?;
