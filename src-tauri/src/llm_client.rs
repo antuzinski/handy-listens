@@ -177,6 +177,26 @@ fn build_headers(provider: &PostProcessProvider, api_key: &str) -> Result<Header
 const REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
 const CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 
+/// Whether the URL points at this machine. reqwest has no built-in proxy
+/// bypass for loopback, so a system proxy would otherwise capture requests to
+/// a local server.
+fn is_loopback(url: &str) -> bool {
+    let Ok(url) = reqwest::Url::parse(url) else {
+        return false;
+    };
+    let Some(host) = url.host_str() else {
+        return false;
+    };
+    let host = host.to_ascii_lowercase();
+    host == "localhost"
+        || host.ends_with(".localhost")
+        || host
+            .trim_start_matches('[')
+            .trim_end_matches(']')
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
+}
+
 /// Clients are reused per provider and key so consecutive dictations keep a
 /// warm connection instead of repeating the TCP and TLS handshakes.
 static CLIENTS: OnceLock<
@@ -195,7 +215,11 @@ fn create_client(provider: &PostProcessProvider, api_key: &str) -> Result<reqwes
         return Ok(client.clone());
     }
     let headers = build_headers(provider, api_key)?;
-    let client = reqwest::Client::builder()
+    let mut builder = reqwest::Client::builder();
+    if is_loopback(&provider.base_url) {
+        builder = builder.no_proxy();
+    }
+    let client = builder
         .default_headers(headers)
         .timeout(REQUEST_TIMEOUT)
         .connect_timeout(CONNECT_TIMEOUT)
@@ -646,6 +670,28 @@ mod tests {
     fn log_url_sanitization_removes_credentials_and_tokens() {
         let url = "https://user:password@example.com/v1/models?api_key=secret#private";
         assert_eq!(sanitized_url_for_log(url), "https://example.com/v1/models");
+    }
+
+    #[test]
+    fn loopback_base_urls_bypass_the_proxy() {
+        for url in [
+            "http://localhost:8080/v1",
+            "http://LOCALHOST:8080/v1",
+            "http://llm.localhost/v1",
+            "http://127.0.0.1:8080/v1",
+            "http://127.1.2.3/v1",
+            "http://[::1]:8080/v1",
+        ] {
+            assert!(is_loopback(url), "{url} should be loopback");
+        }
+        for url in [
+            "https://api.openai.com/v1",
+            "http://192.168.1.5:8080/v1",
+            "http://localhost.example.com/v1",
+            "not a URL",
+        ] {
+            assert!(!is_loopback(url), "{url} should not be loopback");
+        }
     }
 
     #[test]
