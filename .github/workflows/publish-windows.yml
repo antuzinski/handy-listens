@@ -1,0 +1,53 @@
+name: Publish Windows upgrade
+on:
+  push:
+    branches: [main]
+    paths: [src-tauri/tauri.conf.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-windows-upgrade
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/build.yml
+    with:
+      platform: windows-latest
+      target: x86_64-pc-windows-msvc
+      asset-prefix: upgrade
+      upload-artifacts: true
+      sign-binaries: false
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: upgrade-x86_64-pc-windows-msvc
+          path: package
+      - name: Publish audited installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(jq -er '.version' src-tauri/tauri.conf.json)
+          tag="windows-v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists"
+            exit 0
+          fi
+          shopt -s nullglob
+          installers=(package/nsis/*.exe package/msi/*.msi)
+          [[ ${#installers[@]} -eq 2 ]]
+          sha256sum "${installers[@]}" | sed -E 's#  package/(nsis|msi)/#  #' > SHA256SUMS.txt
+          gh release create "$tag" "${installers[@]}" SHA256SUMS.txt --target "$GITHUB_SHA" --title "Handy Listens $version · Windows x64" --generate-notes
