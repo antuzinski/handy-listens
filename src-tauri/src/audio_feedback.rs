@@ -129,7 +129,7 @@ fn play_audio_file(
     };
 
     let stream_handle = stream_builder
-        .with_buffer_size(rodio::cpal::BufferSize::Default)
+        .with_buffer_size(cpal::BufferSize::Default)
         .open_stream()?;
     let mixer = stream_handle.mixer();
 

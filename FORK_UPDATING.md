@@ -2,7 +2,7 @@
 
 Handy Listens = Handy ([cjpais/Handy](https://github.com/cjpais/Handy)) + live captions из [vscg/Handy `feat/live-captions`](https://github.com/vscg/Handy/tree/feat/live-captions) + выборочные изменения из [egsok/klava-nevinovata](https://github.com/egsok/klava-nevinovata) + собственные функции форка.
 
-Текущие базы записаны в [`.github/upstream-baselines.json`](.github/upstream-baselines.json): **Handy v0.9.8**, **Klava v0.9.8-1**.
+Последние рассмотренные релизы записаны в [`.github/upstream-baselines.json`](.github/upstream-baselines.json): **Handy v0.10.2**, **Klava v0.10.2-1**. База интеграции 0.9.8 сохранена. Декабрьская версия форка 0.10.1 выборочно переносит исправления из более новых релизов.
 
 Встроенный updater выключен, endpoint upstream удалён. Не ставить поверх форка официальный установщик Handy.
 
