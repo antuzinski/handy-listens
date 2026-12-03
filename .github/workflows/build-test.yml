@@ -1,26 +1,99 @@
-name: "Build Test"
+name: Build Test
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform
+        type: choice
+        default: Windows x64
+        options:
+          - Mac Apple Silicon
+          - Mac Intel
+          - Ubuntu 22.04
+          - Ubuntu 24.04
+          - Ubuntu ARM
+          - Windows x64
+          - Windows ARM
+          - Both Macs
+          - All
+
+permissions:
+  contents: read
 
 jobs:
-  build-test:
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: "windows-latest"
-            args: ""
-            target: "x86_64-pc-windows-msvc"
-
+  macos-26:
+    if: inputs.platform == 'All' || inputs.platform == 'Mac Apple Silicon' || inputs.platform == 'Both Macs'
     uses: ./.github/workflows/build.yml
     with:
-      platform: ${{ matrix.platform }}
-      target: ${{ matrix.target }}
-      build-args: ${{ matrix.args }}
-      # Test artifacts only; do not expose release-signing secrets.
+      platform: macos-26
+      target: aarch64-apple-darwin
+      build-args: --target aarch64-apple-darwin
       sign-binaries: false
-      asset-prefix: "handy-test"
       upload-artifacts: true
-      is-debug-build: ${{ contains(matrix.args, '--debug') }}
+      asset-prefix: handy-test
+
+  macos-latest:
+    if: inputs.platform == 'All' || inputs.platform == 'Mac Intel' || inputs.platform == 'Both Macs'
+    uses: ./.github/workflows/build.yml
+    with:
+      platform: macos-latest
+      target: x86_64-apple-darwin
+      build-args: --target x86_64-apple-darwin
+      sign-binaries: false
+      upload-artifacts: true
+      asset-prefix: handy-test
+
+  ubuntu-22-04:
+    if: inputs.platform == 'All' || inputs.platform == 'Ubuntu 22.04'
+    uses: ./.github/workflows/build.yml
+    with:
+      platform: ubuntu-22.04
+      target: x86_64-unknown-linux-gnu
+      build-args: --bundles deb
+      sign-binaries: false
+      upload-artifacts: true
+      asset-prefix: handy-test
+
+  ubuntu-24-04:
+    if: inputs.platform == 'All' || inputs.platform == 'Ubuntu 24.04'
+    uses: ./.github/workflows/build.yml
+    with:
+      platform: ubuntu-24.04
+      target: x86_64-unknown-linux-gnu
+      build-args: --bundles appimage,rpm
+      sign-binaries: false
+      upload-artifacts: true
+      asset-prefix: handy-test
+
+  ubuntu-24-04-arm:
+    if: inputs.platform == 'All' || inputs.platform == 'Ubuntu ARM'
+    uses: ./.github/workflows/build.yml
+    with:
+      platform: ubuntu-24.04-arm
+      target: aarch64-unknown-linux-gnu
+      build-args: --bundles appimage,deb,rpm
+      sign-binaries: false
+      upload-artifacts: true
+      asset-prefix: handy-test
+
+  windows-latest:
+    if: inputs.platform == 'All' || inputs.platform == 'Windows x64'
+    uses: ./.github/workflows/build.yml
+    with:
+      platform: windows-latest
+      target: x86_64-pc-windows-msvc
+      sign-binaries: false
+      upload-artifacts: true
+      asset-prefix: handy-test
+
+  windows-11-arm:
+    if: inputs.platform == 'All' || inputs.platform == 'Windows ARM'
+    uses: ./.github/workflows/build.yml
+    with:
+      platform: windows-11-arm
+      target: aarch64-pc-windows-msvc
+      build-args: --target aarch64-pc-windows-msvc
+      sign-binaries: false
+      upload-artifacts: true
+      asset-prefix: handy-test
