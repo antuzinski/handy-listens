@@ -49,5 +49,10 @@ jobs:
           shopt -s nullglob
           installers=(package/nsis/*.exe package/msi/*.msi)
           [[ ${#installers[@]} -eq 2 ]]
-          sha256sum "${installers[@]}" | sed -E 's#  package/(nsis|msi)/#  #' > SHA256SUMS.txt
+          for file in "${installers[@]}"; do
+            name=$(basename "$file")
+            cp "$file" "${name// /.}"
+          done
+          installers=(*.exe *.msi)
+          sha256sum "${installers[@]}" > SHA256SUMS.txt
           gh release create "$tag" "${installers[@]}" SHA256SUMS.txt --target "$GITHUB_SHA" --title "Handy Listens $version · Windows x64" --generate-notes
