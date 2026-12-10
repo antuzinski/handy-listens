@@ -181,7 +181,7 @@ enum LoadedEngine {
     /// Whisper-family models (whisper, breeze-asr, custom .bin/.gguf) via
     /// transcribe-cpp. Holds the live `Session`, which keeps its `Model` alive
     /// internally, so repeated dictation reuses the session without reloading.
-    TranscribeCpp(Session),
+    TranscribeCpp(Session, Box<transcribe_cpp::Capabilities>),
     Parakeet(ParakeetModel),
     Moonshine(MoonshineModel),
     MoonshineStreaming(StreamingModel),
@@ -614,7 +614,11 @@ impl TranscriptionManager {
                 // loaded model's real ones (GGUF metadata) so badges/gating
                 // reflect runtime truth, not the pre-download probe. The
                 // load-completed event below triggers the frontend refresh.
-                let caps = session.model().capabilities();
+                let caps = session.model().capabilities().map_err(|error| {
+                    let message = format!("Failed to read model capabilities: {error}");
+                    emit_loading_failed(&message);
+                    anyhow::anyhow!(message)
+                })?;
                 self.model_manager.set_runtime_capabilities(
                     model_id,
                     caps.supports_streaming,
@@ -639,7 +643,7 @@ impl TranscriptionManager {
                     caps.supports_translate,
                     caps.supports_language_detect
                 );
-                LoadedEngine::TranscribeCpp(session)
+                LoadedEngine::TranscribeCpp(session, Box::new(caps))
             }
             EngineType::Parakeet => {
                 let engine =
@@ -787,7 +791,7 @@ impl TranscriptionManager {
     /// model is loaded.
     pub fn current_backend(&self) -> Option<String> {
         match self.lock_engine().as_ref() {
-            Some(LoadedEngine::TranscribeCpp(session)) => {
+            Some(LoadedEngine::TranscribeCpp(session, _)) => {
                 Some(session.model().backend().to_string())
             }
             Some(_) => Some("onnx".to_string()),
@@ -894,9 +898,8 @@ impl TranscriptionManager {
         // batch. The loaded session (not the ModelManager copy) is the source of
         // truth for run-path capabilities.
         let (supports_streaming, supports_translate, languages) = match &engine {
-            LoadedEngine::TranscribeCpp(session) => {
+            LoadedEngine::TranscribeCpp(session, caps) => {
                 let model = session.model();
-                let caps = model.capabilities();
                 info!(
                     "Live preview: model '{}' arch='{}' variant='{}' supports_streaming={} \
                      supports_translate={} languages={:?}",
@@ -910,7 +913,7 @@ impl TranscriptionManager {
                 (
                     caps.supports_streaming,
                     caps.supports_translate,
-                    caps.languages,
+                    caps.languages.clone(),
                 )
             }
             _ => {
@@ -942,7 +945,7 @@ impl TranscriptionManager {
             &settings.whisper_prompt_preset,
         ));
         let whisper_extension = match &engine {
-            LoadedEngine::TranscribeCpp(session) if session.model().arch() == "whisper" => {
+            LoadedEngine::TranscribeCpp(session, _) if session.model().arch() == "whisper" => {
                 Some(RunExtension::Whisper(WhisperRunOptions {
                     initial_prompt: (!whisper_prompt.is_empty()).then(|| whisper_prompt.clone()),
                     condition_on_prev_tokens: Some(true),
@@ -982,7 +985,7 @@ impl TranscriptionManager {
         let mut finalize_result: Option<Option<FinalizedStreamText>> = None;
         let stream_started = 'stream: {
             let session = match &mut engine {
-                LoadedEngine::TranscribeCpp(s) => s,
+                LoadedEngine::TranscribeCpp(s, _) => s,
                 _ => break 'stream false,
             };
 
@@ -1321,13 +1324,12 @@ impl TranscriptionManager {
             let mut output_was_translated = false;
             let mut applied_language_hint: Option<String> = None;
             let mut model_detected_language: Option<String> = None;
-            if let LoadedEngine::TranscribeCpp(session) = &engine {
+            if let LoadedEngine::TranscribeCpp(session, caps) = &engine {
                 let model = session.model();
-                let caps = model.capabilities();
                 model_takes_initial_prompt = model.supports(Feature::InitialPrompt);
                 model_is_whisper = model.arch() == "whisper";
                 model_supports_translate = caps.supports_translate;
-                model_languages = caps.languages;
+                model_languages = caps.languages.clone();
                 debug!(
                     "transcribe-cpp model '{}' on '{}': initial_prompt={}, translate={}, languages={:?}",
                     settings.selected_model,
@@ -1340,7 +1342,7 @@ impl TranscriptionManager {
 
             let transcribe_result = catch_unwind(AssertUnwindSafe(|| -> Result<String> {
                 match &mut engine {
-                    LoadedEngine::TranscribeCpp(session) => {
+                    LoadedEngine::TranscribeCpp(session, _) => {
                         // Custom words become the initial prompt ONLY for models
                         // that accept one (whisper family). Attaching the
                         // whisper run extension to a non-whisper arch is rejected
