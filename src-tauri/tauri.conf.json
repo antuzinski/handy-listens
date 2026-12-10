@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Handy Listens",
-  "version": "0.10.2",
-  "identifier": "com.pais.handy",
+  "productName": "Handy Listens Experiment",
+  "version": "0.11.0-beta.1",
+  "identifier": "com.antuzinski.handyexperiment",
   "build": {
     "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:1420",
