@@ -20,3 +20,4 @@ jobs:
       sign-binaries: false
       no-cache: true
       transcribe-cpp-version: 0.6.0
+      test-worker-recovery: true

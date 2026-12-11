@@ -4,7 +4,7 @@
 use anyhow::{anyhow, Context, Result};
 use serde::Deserialize;
 use std::io::Read;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
 const WORKER_TIMEOUT: Duration = Duration::from_secs(20 * 60);
@@ -36,6 +36,21 @@ pub fn transcribe(samples: &[f32], model_id: &str) -> Result<String> {
         .stderr(Stdio::piped())
         .spawn()
         .with_context(|| format!("Start transcription worker {}", executable.display()))?;
+    let output = wait_for_child(&mut child)?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(anyhow!(
+            "Transcription worker exited with {}: {}",
+            output.status,
+            stderr.trim()
+        ));
+    }
+    let result: WorkerOutput = serde_json::from_slice(&output.stdout)
+        .context("Parse transcription worker JSON output")?;
+    Ok(result.text)
+}
+
+fn wait_for_child(child: &mut Child) -> Result<Output> {
     let stdout = child.stdout.take().context("Capture transcription worker stdout")?;
     let stderr = child.stderr.take().context("Capture transcription worker stderr")?;
     let stdout_reader = std::thread::spawn(move || {
@@ -51,33 +66,65 @@ pub fn transcribe(samples: &[f32], model_id: &str) -> Result<String> {
 
     let started = Instant::now();
     loop {
-        match child.try_wait().context("Check transcription worker status")? {
-            Some(status) => {
+        match child.try_wait() {
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = stdout_reader.join();
+                let _ = stderr_reader.join();
+                return Err(error).context("Check transcription worker status");
+            }
+            Ok(Some(status)) => {
                 let stdout = stdout_reader
                     .join()
                     .map_err(|_| anyhow!("Transcription worker stdout reader panicked"))??;
                 let stderr = stderr_reader
                     .join()
                     .map_err(|_| anyhow!("Transcription worker stderr reader panicked"))??;
-                if !status.success() {
-                    let stderr = String::from_utf8_lossy(&stderr);
-                    return Err(anyhow!(
-                        "Transcription worker exited with {status}: {}",
-                        stderr.trim()
-                    ));
-                }
-                let result: WorkerOutput = serde_json::from_slice(&stdout)
-                    .context("Parse transcription worker JSON output")?;
-                return Ok(result.text);
+                return Ok(Output {
+                    status,
+                    stdout,
+                    stderr,
+                });
             }
-            None if started.elapsed() >= WORKER_TIMEOUT => {
+            Ok(None) if started.elapsed() >= WORKER_TIMEOUT => {
                 let _ = child.kill();
                 let _ = child.wait();
                 let _ = stdout_reader.join();
                 let _ = stderr_reader.join();
                 return Err(anyhow!("Transcription worker timed out after {WORKER_TIMEOUT:?}"));
             }
-            None => std::thread::sleep(Duration::from_millis(50)),
+            Ok(None) => std::thread::sleep(Duration::from_millis(50)),
         }
+    }
+}
+
+#[cfg(all(test, target_os = "windows"))]
+mod tests {
+    use super::wait_for_child;
+    use std::process::{Command, Stdio};
+
+    #[test]
+    fn a_failed_worker_does_not_block_the_next_worker() {
+        let mut failed = Command::new("cmd.exe")
+            .args(["/C", "exit", "/B", "23"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("start failing child");
+        let failed = wait_for_child(&mut failed).expect("collect failing child");
+        assert!(!failed.status.success());
+
+        let mut next = Command::new("cmd.exe")
+            .args(["/C", "echo recovery-worker-started"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("start next child");
+        let next = wait_for_child(&mut next).expect("collect next child");
+        assert!(next.status.success());
+        assert!(String::from_utf8_lossy(&next.stdout).contains("recovery-worker-started"));
     }
 }
