@@ -47,6 +47,10 @@ on:
         required: false
         type: boolean
         default: false
+      transcribe-cpp-version:
+        required: false
+        type: string
+        default: ""
 
 env:
   TSC_VERSION: "0.9.0"
@@ -108,6 +112,14 @@ jobs:
         with:
           # Those targets are only used on macos runners so it's in an `if` to slightly speed up windows and linux builds.
           targets: ${{ contains(inputs.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Pin experimental transcribe-cpp version
+        if: inputs.transcribe-cpp-version != ''
+        shell: pwsh
+        working-directory: src-tauri
+        run: |
+          cargo update -p transcribe-cpp --precise "${{ inputs.transcribe-cpp-version }}"
+          if ($LASTEXITCODE -ne 0) { throw "Could not pin transcribe-cpp" }
 
       - name: Rust cache
         # Release builds skip the cache (no-cache: true) so the artifact is
@@ -904,4 +916,12 @@ jobs:
           path: |
             src-tauri/target/${{ inputs.target != '' && inputs.target != 'x86_64-pc-windows-msvc' && format('{0}/{1}', inputs.target, steps.build-profile.outputs.profile) || steps.build-profile.outputs.profile }}/bundle/msi/*.msi
             src-tauri/target/${{ inputs.target != '' && inputs.target != 'x86_64-pc-windows-msvc' && format('{0}/{1}', inputs.target, steps.build-profile.outputs.profile) || steps.build-profile.outputs.profile }}/bundle/nsis/*.exe
+          retention-days: 30
+
+      - name: Upload resolved Cargo lockfile (experiment)
+        if: inputs.upload-artifacts && inputs.transcribe-cpp-version != '' && contains(inputs.platform, 'windows')
+        uses: actions/upload-artifact@v7
+        with:
+          name: handy-listens-experiment-lockfile
+          path: src-tauri/Cargo.lock
           retention-days: 30

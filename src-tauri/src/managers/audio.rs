@@ -14,6 +14,8 @@ use log::{debug, error, info, trace, warn};
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
+#[cfg(target_os = "windows")]
+use std::sync::Weak;
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager};
 
@@ -530,6 +532,71 @@ impl AudioRecordingManager {
         }
 
         Ok(manager)
+    }
+
+    /// Reopens an always-on capture stream after an asynchronous device error.
+    /// Windows audio endpoints can take a short moment to become available
+    /// again after USB/Bluetooth glitches, so the first reopen is delayed 500ms.
+    #[cfg(target_os = "windows")]
+    pub fn start_capture_recovery_monitor(manager: &Arc<Self>) {
+        let manager: Weak<Self> = Arc::downgrade(manager);
+        std::thread::Builder::new()
+            .name("capture-recovery".into())
+            .spawn(move || {
+                let mut last_attempt: Option<Instant> = None;
+                loop {
+                    std::thread::sleep(Duration::from_millis(50));
+                    let Some(manager) = manager.upgrade() else {
+                        break;
+                    };
+                    let Some(source) = manager.failed_idle_source() else {
+                        continue;
+                    };
+
+                    let delay = if last_attempt
+                        .is_some_and(|attempt| attempt.elapsed() < Duration::from_secs(3))
+                    {
+                        Duration::from_secs(2)
+                    } else {
+                        CAPTURE_RECOVERY_DELAY
+                    };
+                    std::thread::sleep(delay);
+                    if manager.failed_idle_source() != Some(source) {
+                        continue;
+                    }
+
+                    last_attempt = Some(Instant::now());
+                    match manager.start_microphone_stream(source) {
+                        Ok(()) => info!("Recovered Windows audio capture stream after device error"),
+                        Err(error) => warn!("Windows audio capture recovery failed: {error}"),
+                    }
+                }
+            })
+            .expect("Failed to start Windows audio capture recovery monitor");
+    }
+
+    #[cfg(target_os = "windows")]
+    fn failed_idle_source(&self) -> Option<AudioSource> {
+        if !*self.is_open.lock().unwrap() || *self.is_recording.lock().unwrap() {
+            return None;
+        }
+        let source = (*self.active_source.lock().unwrap())?;
+        let failed = if source == AudioSource::MicrophoneAndSystemAudio {
+            self.combined_recorders
+                .lock()
+                .unwrap()
+                .as_ref()
+                .is_some_and(|pair| {
+                    pair.microphone.needs_reopen() || pair.system_audio.needs_reopen()
+                })
+        } else {
+            self.recorder
+                .lock()
+                .unwrap()
+                .as_ref()
+                .is_some_and(|recorder| recorder.needs_reopen())
+        };
+        failed.then_some(source)
     }
 
     /* ---------- helper methods --------------------------------------------- */
@@ -1385,3 +1452,6 @@ impl AudioRecordingManager {
         }
     }
 }
+
+#[cfg(target_os = "windows")]
+const CAPTURE_RECOVERY_DELAY: Duration = Duration::from_millis(500);

@@ -214,6 +214,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         AudioRecordingManager::new(app_handle, transcription_manager.stream_router())
             .expect("Failed to initialize recording manager"),
     );
+    #[cfg(target_os = "windows")]
+    AudioRecordingManager::start_capture_recovery_monitor(&recording_manager);
     let history_manager =
         Arc::new(HistoryManager::new(app_handle).expect("Failed to initialize history manager"));
 

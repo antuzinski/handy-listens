@@ -1,0 +1,22 @@
+name: Transcription experiment (Windows)
+
+on:
+  push:
+    branches:
+      - codex/transcription-isolation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    uses: ./.github/workflows/build.yml
+    with:
+      platform: windows-latest
+      target: x86_64-pc-windows-msvc
+      asset-prefix: handy-listens-experiment
+      upload-artifacts: true
+      sign-binaries: false
+      no-cache: true
+      transcribe-cpp-version: 0.6.0
