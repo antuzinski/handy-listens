@@ -414,9 +414,17 @@ impl ShortcutAction for TranscribeAction {
         let tm = app.state::<Arc<TranscriptionManager>>();
         let rm = app.state::<Arc<AudioRecordingManager>>();
 
-        // The ASR engine now runs in a child process per transcription. Avoid
-        // loading a second copy into the desktop process; VAD remains local.
+        // Batch ASR runs in a child process. Keep a model resident in the app
+        // only when it advertises live streaming, which has its own in-process
+        // stream lifecycle and preview UI.
         let kickoff_started = Instant::now();
+        let model_supports_streaming = app
+            .state::<Arc<ModelManager>>()
+            .get_model_info(&get_settings(app).selected_model)
+            .is_some_and(|model| model.supports_streaming);
+        if model_supports_streaming {
+            tm.initiate_model_load();
+        }
         let rm_clone = Arc::clone(&rm);
         std::thread::spawn(move || {
             if let Err(e) = rm_clone.preload_vad() {
@@ -448,10 +456,6 @@ impl ShortcutAction for TranscribeAction {
         let settings = get_settings(app);
         let is_always_on = settings.always_on_microphone;
 
-        // Streaming inference would keep the native engine in the desktop
-        // process. Dictation uses the isolated batch worker so a native crash
-        // cannot terminate Handy Listens.
-        let model_supports_streaming = false;
         let vad_policy = if !settings.vad_enabled {
             VadPolicy::Disabled
         } else if model_supports_streaming {
@@ -459,6 +463,9 @@ impl ShortcutAction for TranscribeAction {
         } else {
             VadPolicy::Offline
         };
+        if model_supports_streaming {
+            tm.start_stream();
+        }
         let plan_elapsed = plan_started.elapsed();
 
         // Sizing the overlay follows the same advertised capability. A model that
@@ -692,6 +699,11 @@ impl ShortcutAction for TranscribeAction {
                         // so a batch fallback would contend with it.
                         Ok(Some(text)) if !text.trim().is_empty() => Ok(text),
                         Ok(_) => {
+                            if tm.is_model_loaded() {
+                                if let Err(error) = tm.unload_model() {
+                                    warn!("Could not unload in-process model before worker fallback: {error}");
+                                }
+                            }
                             crate::managers::transcription_worker::transcribe(&samples, &model_id)
                         }
                         Err(err) => Err(err),
