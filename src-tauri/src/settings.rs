@@ -1343,7 +1343,10 @@ fn apply_settings_migrations(
 /// `HANDY_DISABLE_UPDATER` is set — e.g. by the Nix package, since self-update
 /// can't work against an immutable /nix/store install.
 pub fn update_checks_forced_disabled() -> bool {
-    if !cfg!(any(all(target_os = "windows", target_arch = "x86_64"), target_os = "macos")) {
+    if !cfg!(any(
+        all(target_os = "windows", target_arch = "x86_64"),
+        target_os = "macos"
+    )) {
         return true;
     }
     use std::sync::OnceLock;

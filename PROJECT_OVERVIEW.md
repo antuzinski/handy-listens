@@ -134,4 +134,5 @@ Main Branch Build автоматически собирает Windows x64. В Bu
 Сборка 48089025657, тесты 48089035316 и проверка качества 48089043754 прошли. Проверены русская расшифровка в MSI и после установки EXE, сохранность словаря и регистрация Ctrl+Пробел.
 
 ## 2026-12-11 · Desktop updater
+
 Windows x64 and macOS Intel/Apple Silicon share the signed fork release feed starting with 0.10.3. The application identifier and profile paths are unchanged. Existing installations require one manual upgrade.
