@@ -136,3 +136,5 @@ Main Branch Build автоматически собирает Windows x64. В Bu
 ## 2026-12-11 · Desktop updater
 
 Windows x64 and macOS Intel/Apple Silicon share the signed fork release feed starting with 0.10.3. The application identifier and profile paths are unchanged. Existing installations require one manual upgrade.
+
+Release [v0.10.3](https://github.com/antuzinski/handy-listens/releases/tag/v0.10.3) was published. Disposable test builds used the shipped updater library to install the public release. The installed version changed and the language settings and dictionary survived for [Windows NSIS and MSI](https://github.com/antuzinski/handy-listens/actions/runs/48715926153) and [both macOS architectures](https://github.com/antuzinski/handy-listens/actions/runs/48713656692). The test invoked the updater directly. The old public releases still require a manual first upgrade.
