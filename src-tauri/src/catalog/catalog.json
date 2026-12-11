@@ -2234,6 +2234,31 @@
       "default_quant": "Q5_K_M",
       "recommended": false,
       "recommended_rank": null
+    },
+    {
+      "id": "handy-computer/gigaam-v4-e2e-rnnt-gguf",
+      "revision": "442d9ac7b0e71f6db48ad8021600a51bf48509c8",
+      "slug": "gigaam-v4-e2e-rnnt",
+      "name": "GigaAM v4 E2E-RNN-T",
+      "architecture": "gigaam",
+      "family": "gigaam",
+      "parameters": "239M",
+      "description": "Russian and English speech recognition. Experimental catalog entry; requires transcribe-cpp 0.6.0.",
+      "license": "mit",
+      "language_count": 2,
+      "languages": ["ru", "en"],
+      "capabilities": {
+        "streaming": false,
+        "translate": false,
+        "lang_detect": false,
+        "timestamps": "token"
+      },
+      "files": [
+        {"filename": "gigaam-v4-e2e-rnnt-Q8_0.gguf", "quant": "Q8_0", "size_bytes": 255076352, "sha256": "debd6179b9948beba5c60c0944285e577f732610dd50dee1233884e4b46e3e29"}
+      ],
+      "default_quant": "Q8_0",
+      "recommended": false,
+      "recommended_rank": 99
     }
   ]
 }
