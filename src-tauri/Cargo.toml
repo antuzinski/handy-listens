@@ -76,6 +76,7 @@ arboard = { version = "3.6", features = ["image-data"] }
 tar = "0.4.44"
 flate2 = "1.0"
 sha2 = "0.10"
+tempfile = "3"
 # Whisper-family models run through transcribe-cpp (GGUF/ggml, native backends);
 # transcribe-rs is now ONNX-only (Parakeet, Moonshine, SenseVoice, GigaAM,
 # Canary, Cohere). Per-platform backend features are added in the target tables.
@@ -197,7 +198,6 @@ tao-macros = { git = "https://github.com/cjpais/tao", rev = "c3bee28c1d446d95f08
 handy-keys = { git = "https://github.com/egsok/handy-keys-fork.git", rev = "2a1ae0b6d214470f3d95c4e5d71ce38f30e518ec" }
 
 [dev-dependencies]
-tempfile = "3"
 # Test-only tokio features for the local socket servers exercising the
 # resumable HTTP downloader; normal builds keep the leaner feature set.
 tokio = { version = "1.43.0", features = ["macros", "net", "io-util", "sync", "time", "rt-multi-thread"] }
