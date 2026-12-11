@@ -23,9 +23,15 @@ for _ in range(90):
 else:
     raise RuntimeError("published feed unavailable")
 if win:
-    setup, = root.glob("release/bundle/nsis/*.exe")
-    sp.run([str(setup.resolve()), "/S"], check=True, timeout=180)
-    exe = Path(os.environ["LOCALAPPDATA"]) / "Handy Listens/handy.exe"
+    if os.environ.get("SMOKE_INSTALLER") == "msi":
+        setup, = root.glob("release/bundle/msi/*.msi")
+        sp.run(["msiexec", "/i", str(setup.resolve()), "/qn", "/norestart"], check=True, timeout=180)
+    else:
+        setup, = root.glob("release/bundle/nsis/*.exe")
+        sp.run([str(setup.resolve()), "/S"], check=True, timeout=180)
+    exe, = [exe for key in ("LOCALAPPDATA","ProgramFiles","ProgramFiles(x86)")
+            for folder in ("Handy Listens","Handy")
+            if (exe := Path(os.environ[key]) / folder / "handy.exe").is_file()]
     def version():
         return sp.check_output(["powershell", "-NoProfile", "-Command", f"(Get-Item -LiteralPath '{exe}').VersionInfo.ProductVersion"],text=True).strip()
 else:
@@ -41,7 +47,7 @@ assert version().startswith("0.10.2"), version()
 sp.Popen([exe],env={**os.environ,"HANDY_CI_UPDATE_TEST":"1"})
 for _ in range(180):
     if (data/"test-error.txt").exists():
-        raise RuntimeError((data/"test-error.txt").read_text())
+        raise RuntimeError((data/"test-error.txt").read_text(encoding="utf-8"))
     try:
         if version().startswith("0.10.3"):
             break
@@ -51,7 +57,7 @@ for _ in range(180):
 else:
     raise RuntimeError("installed version did not change")
 time.sleep(10)
-prefs=json.loads((data / "settings_store.json").read_text())["settings"]
+prefs=json.loads((data / "settings_store.json").read_text(encoding="utf-8"))["settings"]
 assert prefs["selected_language"] == prefs["app_language"] == "ru"
 assert (data / "dictionary.txt").read_bytes() == b"HandySmokeTerm\n"
 print("PASS: signed update 0.10.2 -> 0.10.3, both language preferences and dictionary preserved", flush=True)

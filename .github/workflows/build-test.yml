@@ -20,6 +20,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   macos-26:
@@ -78,14 +79,23 @@ jobs:
       asset-prefix: handy-test
 
   windows-latest:
-    if: inputs.platform == 'All' || inputs.platform == 'Windows x64'
-    uses: ./.github/workflows/build.yml
-    with:
-      platform: windows-latest
-      target: x86_64-pc-windows-msvc
-      sign-binaries: false
-      upload-artifacts: true
-      asset-prefix: handy-test
+    if: inputs.platform == 'Windows x64'
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        installer: [nsis, msi]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48713651174
+          name: handy-test-x86_64-pc-windows-msvc
+          path: src-tauri/target/release/bundle
+      - env:
+          SMOKE_INSTALLER: ${{ matrix.installer }}
+        run: python scripts/smoke-upgrade.py
 
   windows-11-arm:
     if: inputs.platform == 'All' || inputs.platform == 'Windows ARM'
