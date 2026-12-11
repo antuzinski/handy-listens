@@ -524,6 +524,11 @@ jobs:
           bun run tauri build --target "$TARGET"
           app=(src-tauri/target/"$TARGET"/release/bundle/macos/*.app)
           codesign --verify --deep --strict "${app[0]}"
+          archive="$(dirname "${app[0]}")/Handy.Listens.$TARGET.app.tar.gz"
+          tar -czf "$archive" -C "$(dirname "${app[0]}")" "$(basename "${app[0]}")"
+          unpack=$(mktemp -d)
+          tar -xzf "$archive" -C "$unpack"
+          codesign --verify --deep --strict "$unpack/$(basename "${app[0]}")"
           hdiutil verify src-tauri/target/"$TARGET"/release/bundle/dmg/*.dmg
 
       - name: Build with Tauri
@@ -622,7 +627,7 @@ jobs:
           name: ${{ inputs.asset-prefix }}-${{ inputs.target }}
           path: |
             src-tauri/target/${{ inputs.target }}/${{ steps.build-profile.outputs.profile }}/bundle/dmg/*.dmg
-            src-tauri/target/${{ inputs.target }}/${{ steps.build-profile.outputs.profile }}/bundle/macos/*.app
+            src-tauri/target/${{ inputs.target }}/${{ steps.build-profile.outputs.profile }}/bundle/macos/*.app*
           retention-days: 30
 
       - name: Audit Linux package runtime contents

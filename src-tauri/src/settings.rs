@@ -1343,10 +1343,7 @@ fn apply_settings_migrations(
 /// `HANDY_DISABLE_UPDATER` is set — e.g. by the Nix package, since self-update
 /// can't work against an immutable /nix/store install.
 pub fn update_checks_forced_disabled() -> bool {
-    // This is a maintained fork, not an official Handy build. Never let the
-    // upstream updater replace it with an official binary; fork updates are
-    // merged and built deliberately by the maintainer.
-    if cfg!(target_os = "windows") {
+    if !cfg!(any(all(target_os = "windows", target_arch = "x86_64"), target_os = "macos")) {
         return true;
     }
     use std::sync::OnceLock;

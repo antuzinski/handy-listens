@@ -4,7 +4,7 @@ Handy Listens = Handy ([cjpais/Handy](https://github.com/cjpais/Handy)) + live c
 
 Последние рассмотренные релизы записаны в [`.github/upstream-baselines.json`](.github/upstream-baselines.json): **Handy v0.10.2**, **Klava v0.10.2-1**. База интеграции 0.9.8 сохранена. Декабрьская версия форка 0.10.1 выборочно переносит исправления из более новых релизов.
 
-Встроенный updater выключен, endpoint upstream удалён. Не ставить поверх форка официальный установщик Handy.
+Начиная с 0.10.3 Windows x64 и macOS проверяют подписанные обновления на GitHub форка. Стабильные версии публикуются через Publish signed desktop updates. Старым установкам нужен однократный ручной переход. Не ставить поверх форка официальный установщик Handy.
 
 ## Как узнаём о новых версиях
 
@@ -58,7 +58,7 @@ Klava сама вливает новые версии Handy, поэтому её
 - словарь `dictionary.txt` и промпт чистки `cleanup_prompt.txt` (`src-tauri/src/dictionary/`);
 - каталог Whisper Turbo на 100 языков и поиск языка;
 - зелёная тема и слои выпадающих меню;
-- имя Handy Listens; updater выключен.
+- имя Handy Listens и ключ подписи обновлений форка.
 
 ## Сборка на Windows
 
