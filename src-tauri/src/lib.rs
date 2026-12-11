@@ -909,6 +909,31 @@ pub fn run(cli_args: CliArgs) {
                 utils::env_flag_enabled("HANDY_KEEP_VULKAN_IMPLICIT_LAYERS"),
             );
 
+            if std::env::var_os("HANDY_CI_UPDATE_TEST").is_some() {
+                use tauri_plugin_updater::UpdaterExt;
+                let handle = app.handle().clone();
+                let mut prefs = settings::get_default_settings();
+                prefs.selected_language = "ru".into();
+                prefs.app_language = "ru".into();
+                settings::write_settings(&handle, prefs);
+                use tauri_plugin_store::StoreExt;
+                handle.store(crate::portable::store_path(settings::SETTINGS_STORE_PATH))?.save()?;
+                let data = crate::portable::app_data_dir(&handle)?;
+                std::fs::write(data.join("dictionary.txt"), "HandySmokeTerm\n")?;
+                tauri::async_runtime::spawn(async move {
+                    let result: Result<(), Box<dyn std::error::Error + Send + Sync>> = async {
+                        let update = handle.updater()?.check().await?.ok_or("no upgrade offered")?;
+                        assert_eq!(update.version, "0.10.3");
+                        update.download_and_install(|_, _| {}, || {}).await?;
+                        Ok(())
+                    }.await;
+                    if let Err(e) = result {
+                        std::fs::write(data.join("test-error.txt"), e.to_string()).unwrap();
+                        handle.exit(2);
+                    } else { handle.restart(); }
+                });
+                return Ok(());
+            }
             specta_builder.mount_events(app);
 
             // Headless one-shot path (`--transcribe-file` / `--list-devices` /
