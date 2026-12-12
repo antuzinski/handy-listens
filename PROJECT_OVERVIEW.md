@@ -10,11 +10,11 @@
 
 ## Текущее состояние
 
-- База — Handy v0.9.8 и klava-nevinovata v0.9.8-1 (`.github/upstream-baselines.json`). Порядок обновления, функции форка, которые нельзя потерять, и правила сборки — в `FORK_UPDATING.md`.
+- Последний рассмотренный upstream Handy — v0.10.3; Klava — v0.10.2-1 (`.github/upstream-baselines.json`). Порядок обновления, функции форка, которые нельзя потерять, и правила сборки — в `FORK_UPDATING.md`.
 - Из Klava перенесены watchdog горячих клавиш, координатор нажатий, атомарные настройки, буфер обмена и автозапуск. Её обработка текста, свой ID с миграцией данных, установщик и updater ещё впереди (`docs/upstream-review-2026-10.md`).
 - Словарь `dictionary.txt` (подсказка Whisper, замены для кириллицы, строки для LLM) и промпт `cleanup_prompt.txt` открываются из настроек. LLM-чистка — заготовка до появления API-ключа.
-- Captions записывает микрофон и системный звук в одну дорожку; Whisper Turbo — 100 языков; зелёная тема.
-- Updater выключен до своего ID и подписи. Рабочая версия пользователя запускается из `src-tauri\target\release`; новые сборки — только в `target\integrate`.
+- GigaAM v4 E2E-RNN-T Q8 — первая рекомендация для русской диктовки; также поддерживает английский с ручным выбором языка, без потоковой расшифровки. Captions записывает микрофон и системный звук в одну дорожку; Whisper Turbo — 100 языков; зелёная тема.
+- Выпущена версия 0.10.4; подписанный updater работает на Windows и macOS. Установленный экземпляр сохраняет профиль `com.pais.handy`. Новые локальные сборки — только в `target\integrate`.
 
 ## Лента обновлений
 
@@ -138,3 +138,7 @@ Main Branch Build автоматически собирает Windows x64. В Bu
 Windows x64 and macOS Intel/Apple Silicon share the signed fork release feed starting with 0.10.3. The application identifier and profile paths are unchanged. Existing installations require one manual upgrade.
 
 Release [v0.10.3](https://github.com/antuzinski/handy-listens/releases/tag/v0.10.3) was published. Disposable test builds used the shipped updater library to install the public release. The installed version changed and the language settings and dictionary survived for [Windows NSIS and MSI](https://github.com/antuzinski/handy-listens/actions/runs/48715926153) and [both macOS architectures](https://github.com/antuzinski/handy-listens/actions/runs/48713656692). The test invoked the updater directly. The old public releases still require a manual first upgrade.
+
+## 2026-12-13 · GigaAM v4 Q8 and Handy Listens 0.10.4
+
+GigaAM v4 Q8 was added to the bundled catalog as the first recommended model for Russian dictation, using the pinned Hugging Face revision and verified SHA256. `transcribe-cpp` was upgraded to 0.6.0, whose API supports this model. Rust tests, code quality, Windows x64, Intel Mac, and Apple Silicon builds passed; the signed [v0.10.4 release](https://github.com/antuzinski/handy-listens/releases/tag/v0.10.4) was published. The installed Windows app was updated, the model file was copied into its profile, and `settings.selected_model` now points to GigaAM v4 Q8. On first startup, 0.10.4 loaded the setting and kept it persisted. The post-install transcription itself has not yet been run; earlier A/B recordings were transcribed successfully with this model and engine 0.6.0.

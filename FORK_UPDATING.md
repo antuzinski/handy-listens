@@ -2,7 +2,7 @@
 
 Handy Listens = Handy ([cjpais/Handy](https://github.com/cjpais/Handy)) + live captions из [vscg/Handy `feat/live-captions`](https://github.com/vscg/Handy/tree/feat/live-captions) + выборочные изменения из [egsok/klava-nevinovata](https://github.com/egsok/klava-nevinovata) + собственные функции форка.
 
-Последние рассмотренные релизы записаны в [`.github/upstream-baselines.json`](.github/upstream-baselines.json): **Handy v0.10.2**, **Klava v0.10.2-1**. База интеграции 0.9.8 сохранена. Декабрьская версия форка 0.10.1 выборочно переносит исправления из более новых релизов.
+Последние рассмотренные релизы записаны в [`.github/upstream-baselines.json`](.github/upstream-baselines.json): **Handy v0.10.3**, **Klava v0.10.2-1**. История интеграции форка начинается с Handy v0.9.8; ветка `main` сохраняет выбранные изменения из следующих релизов и сейчас содержит Handy Listens v0.10.4.
 
 Начиная с 0.10.3 Windows x64 и macOS проверяют подписанные обновления на GitHub форка. Стабильные версии публикуются через Publish signed desktop updates. Старым установкам нужен однократный ручной переход. Не ставить поверх форка официальный установщик Handy.
 
