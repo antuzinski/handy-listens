@@ -589,7 +589,11 @@ impl TranscriptionManager {
                     .as_ref()
                     .map(transcribe_device_label)
                     .unwrap_or_else(|| "automatic".to_string());
-                let model_options = ModelOptions { backend, device };
+                let model_options = ModelOptions {
+                    backend,
+                    device,
+                    ..Default::default()
+                };
                 let model = Model::load_with(&model_path, &model_options).map_err(|e| {
                     let error_msg = format!("Failed to load whisper model {}: {}", model_id, e);
                     emit_loading_failed(&error_msg);
@@ -610,7 +614,14 @@ impl TranscriptionManager {
                 // loaded model's real ones (GGUF metadata) so badges/gating
                 // reflect runtime truth, not the pre-download probe. The
                 // load-completed event below triggers the frontend refresh.
-                let caps = session.model().capabilities();
+                let caps = session.model().capabilities().map_err(|error| {
+                    let error_msg = format!(
+                        "Failed to read capabilities for model {}: {}",
+                        model_id, error
+                    );
+                    emit_loading_failed(&error_msg);
+                    anyhow::anyhow!(error_msg)
+                })?;
                 self.model_manager.set_runtime_capabilities(
                     model_id,
                     caps.supports_streaming,
@@ -892,22 +903,29 @@ impl TranscriptionManager {
         let (supports_streaming, supports_translate, languages) = match &engine {
             LoadedEngine::TranscribeCpp(session) => {
                 let model = session.model();
-                let caps = model.capabilities();
-                info!(
-                    "Live preview: model '{}' arch='{}' variant='{}' supports_streaming={} \
-                     supports_translate={} languages={:?}",
-                    model_id,
-                    model.arch(),
-                    model.variant(),
-                    caps.supports_streaming,
-                    caps.supports_translate,
-                    caps.languages,
-                );
-                (
-                    caps.supports_streaming,
-                    caps.supports_translate,
-                    caps.languages,
-                )
+                match model.capabilities() {
+                    Ok(caps) => {
+                        info!(
+                            "Live preview: model '{}' arch='{}' variant='{}' supports_streaming={} \
+                             supports_translate={} languages={:?}",
+                            model_id,
+                            model.arch(),
+                            model.variant(),
+                            caps.supports_streaming,
+                            caps.supports_translate,
+                            caps.languages,
+                        );
+                        (
+                            caps.supports_streaming,
+                            caps.supports_translate,
+                            caps.languages,
+                        )
+                    }
+                    Err(error) => {
+                        warn!("Live preview: could not read model capabilities: {error}");
+                        (false, false, Vec::new())
+                    }
+                }
             }
             _ => {
                 info!(
@@ -1319,7 +1337,9 @@ impl TranscriptionManager {
             let mut model_detected_language: Option<String> = None;
             if let LoadedEngine::TranscribeCpp(session) = &engine {
                 let model = session.model();
-                let caps = model.capabilities();
+                let caps = model.capabilities().map_err(|error| {
+                    anyhow::anyhow!("Failed to read model capabilities: {error}")
+                })?;
                 model_takes_initial_prompt = model.supports(Feature::InitialPrompt);
                 model_is_whisper = model.arch() == "whisper";
                 model_supports_translate = caps.supports_translate;

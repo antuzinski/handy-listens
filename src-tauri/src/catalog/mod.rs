@@ -232,6 +232,25 @@ mod tests {
     }
 
     #[test]
+    fn gigaam_v4_is_the_primary_russian_recommendation() {
+        let id = "handy-computer/gigaam-v4-e2e-rnnt-gguf/gigaam-v4-e2e-rnnt-Q8_0.gguf";
+        let model = CATALOG
+            .iter()
+            .find(|model| model.id == id)
+            .expect("GigaAM v4 Q8_0 should be present in the bundled catalog");
+
+        assert!(model.recommended);
+        assert_eq!(rank_of(id), 0);
+        assert_eq!(model.default_quant.as_deref(), Some("Q8_0"));
+        assert_eq!(
+            model.caps.languages.as_ref().unwrap(),
+            &vec!["ru".to_string(), "en".to_string()]
+        );
+        assert_eq!(model.caps.supports_language_detect, Some(false));
+        assert_eq!(model.caps.supports_streaming, Some(false));
+    }
+
+    #[test]
     fn pure_diarization_models_are_not_downloadable() {
         assert!(
             CATALOG
