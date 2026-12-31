@@ -1,4 +1,6 @@
 {
+  "downloadInProgress": "Downloading…",
+  "activeDownloads": "Active downloads: {{count}}",
   "tray": {
     "settings": "Settings...",
     "checkUpdates": "Check for Updates...",

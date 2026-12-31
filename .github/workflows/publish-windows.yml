@@ -50,8 +50,13 @@ jobs:
       upload-artifacts: true
       sign-binaries: false
 
+  verify:
+    needs: version
+    if: github.ref == 'refs/heads/main' && needs.version.outputs.changed == 'true'
+    uses: ./.github/workflows/test.yml
+
   publish:
-    needs: package
+    needs: [package, verify]
     runs-on: ubuntu-latest
     permissions:
       contents: write
