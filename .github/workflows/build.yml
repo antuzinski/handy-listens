@@ -59,6 +59,10 @@ jobs:
     # upload assets.
     runs-on: ${{ inputs.platform }}
     steps:
+      - name: Require optimized GigaAM kernels on Windows x64
+        if: runner.os == 'Windows' && inputs.target == 'x86_64-pc-windows-msvc'
+        shell: pwsh
+        run: echo "TRANSCRIBE_CMAKE_ARGS=-DTRANSCRIBE_USE_SYSTEM_BLAS=OFF -DTRANSCRIBE_GIGAAM_REQUIRE_AVX2=ON" >> $env:GITHUB_ENV
       # Kept for git checkout and general tooling headroom. The native
       # transcribe-cpp-sys build no longer needs path help: since 0.1.3 its
       # build.rs self-mitigates MAX_PATH by compiling through a short NTFS

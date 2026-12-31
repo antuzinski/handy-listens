@@ -475,7 +475,7 @@ The goal is to create both a useful tool and a foundation for others to build up
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) file for details.
+Handy Listens 0.10.5 — [GPL-3.0-or-later](LICENSE). [Attribution and original licenses](src-tauri/resources/licenses/Handy-Listens.txt).
 
 Handy is open-source software, but the Handy name, logo, icon, and brand assets are not open-source. Unofficial forks, rewrites, and redistributions must use their own branding and must not imply endorsement or affiliation.
 

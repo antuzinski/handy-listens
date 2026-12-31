@@ -545,7 +545,7 @@ fn default_model() -> String {
     "".to_string()
 }
 
-const CURRENT_SETTINGS_SCHEMA_VERSION: u32 = 2;
+const CURRENT_SETTINGS_SCHEMA_VERSION: u32 = 3;
 
 fn default_settings_schema_version() -> u32 {
     CURRENT_SETTINGS_SCHEMA_VERSION
@@ -1050,7 +1050,7 @@ pub fn get_default_settings() -> AppSettings {
         transcribe_accelerator: TranscribeAcceleratorSetting::default(),
         ort_accelerator: OrtAcceleratorSetting::default(),
         transcribe_gpu_device: default_transcribe_gpu_device(),
-        extra_recording_buffer_ms: 0,
+        extra_recording_buffer_ms: 100,
         vad_enabled: default_vad_enabled(),
         vad_backend: VadBackend::default(),
         overlay_style: default_overlay_style(),
@@ -1305,6 +1305,11 @@ fn apply_settings_migrations(
         // transcribe.cpp 0.2 replaced integer registry indices with opaque
         // process-local handles. Clear every old index once.
         settings.transcribe_gpu_device = default_transcribe_gpu_device();
+    }
+    if stored_schema_version < 3 {
+        if settings.extra_recording_buffer_ms == 0 {
+            settings.extra_recording_buffer_ms = 100;
+        }
         settings.settings_schema_version = CURRENT_SETTINGS_SCHEMA_VERSION;
         updated = true;
     }
@@ -1969,6 +1974,22 @@ mod tests {
             TranscribeAcceleratorSetting::Auto
         );
         assert_eq!(settings.transcribe_gpu_device, None);
+    }
+
+    #[test]
+    fn recording_tail_migrates_once_and_respects_custom_values() {
+        for (before, after) in [(0, 100), (220, 220)] {
+            let mut s = get_default_settings();
+            s.extra_recording_buffer_ms = before;
+            let mut raw = serde_json::to_value(&s).unwrap();
+            raw["settings_schema_version"] = 2.into();
+            assert!(apply_settings_migrations(&mut s, &raw));
+            assert_eq!(s.extra_recording_buffer_ms, after);
+            s.extra_recording_buffer_ms = 0;
+            let current = serde_json::to_value(&s).unwrap();
+            apply_settings_migrations(&mut s, &current);
+            assert_eq!(s.extra_recording_buffer_ms, 0);
+        }
     }
 
     #[test]

@@ -694,6 +694,162 @@
       "recommended_rank": 0
     },
     {
+      "id": "egorsok/gigaam-multilingual-v2-ruen-e2e-rnnt-gguf",
+      "revision": "fef088b3ab4c5195f60d20fd4341e9a6bd616aac",
+      "slug": "gigaam-multilingual-v2-ruen-e2e-rnnt",
+      "name": "GigaAM Multilingual v2 ru+en E2E-RNN-T",
+      "architecture": "gigaam",
+      "family": "gigaam",
+      "parameters": "776M",
+      "description": "GigaAM Multilingual v2 for Russian with English terms: Russian here means Russian plus English. Other languages work as in the original model.",
+      "license": "mit",
+      "language_count": 21,
+      "languages": [
+        "ru",
+        "en",
+        "kk",
+        "ky",
+        "uz",
+        "be",
+        "fr",
+        "es",
+        "ba",
+        "ka",
+        "hy",
+        "ro",
+        "tk",
+        "az",
+        "tg",
+        "de",
+        "it",
+        "nl",
+        "pl",
+        "pt",
+        "tt"
+      ],
+      "capabilities": {
+        "streaming": false,
+        "translate": false,
+        "lang_detect": false,
+        "timestamps": "token"
+      },
+      "files": [
+        {
+          "filename": "gigaam-multilingual-v2-ruen-e2e-rnnt-F16.gguf",
+          "quant": "F16",
+          "size_bytes": 1554223552,
+          "sha256": "f93f47e1524c460f0a99cb6811bf0fe16f52a22037f18bfc47054a66a0ea30e4"
+        },
+        {
+          "filename": "gigaam-multilingual-v2-ruen-e2e-rnnt-Q8_0.gguf",
+          "quant": "Q8_0",
+          "size_bytes": 827548800,
+          "sha256": "93b4e2af6c5c11222fcd2c57995c69536620676ea08df73f1d48275ab732d6a3"
+        },
+        {
+          "filename": "gigaam-multilingual-v2-ruen-e2e-rnnt-Q6_K.gguf",
+          "quant": "Q6_K",
+          "size_bytes": 641640064,
+          "sha256": "6028c42d18049680b6bbea4816cabed05f7a8c88d1c481b4b15f347ac0a8c075"
+        },
+        {
+          "filename": "gigaam-multilingual-v2-ruen-e2e-rnnt-Q5_K_M.gguf",
+          "quant": "Q5_K_M",
+          "size_bytes": 555713664,
+          "sha256": "f1c0a119f88af8593810ad0874ea3557d9ada81af01a36df08e93de5f7dd73f4"
+        },
+        {
+          "filename": "gigaam-multilingual-v2-ruen-e2e-rnnt-Q4_K_M.gguf",
+          "quant": "Q4_K_M",
+          "size_bytes": 465101952,
+          "sha256": "29146589bb576b6e813dd2a68c38bfd98d81d92138020178169f7ff4a55bb425"
+        }
+      ],
+      "default_quant": "Q8_0",
+      "recommended": false
+    },
+    {
+      "id": "handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf",
+      "revision": "900498822f139362454a97a487a9e9778ca57b01",
+      "slug": "gigaam-multilingual-v2-e2e-rnnt",
+      "name": "GigaAM Multilingual v2 E2E-RNN-T",
+      "architecture": "gigaam",
+      "family": "gigaam",
+      "parameters": "776M",
+      "description": "Multilingual speech recognition. Select the language manually.",
+      "license": "mit",
+      "language_count": 21,
+      "languages": [
+        "ru",
+        "en",
+        "kk",
+        "ky",
+        "uz",
+        "be",
+        "fr",
+        "es",
+        "ba",
+        "ka",
+        "hy",
+        "ro",
+        "tk",
+        "az",
+        "tg",
+        "de",
+        "it",
+        "nl",
+        "pl",
+        "pt",
+        "tt"
+      ],
+      "capabilities": {
+        "streaming": false,
+        "translate": false,
+        "lang_detect": false,
+        "timestamps": "token"
+      },
+      "files": [
+        {
+          "filename": "gigaam-multilingual-v2-e2e-rnnt-F32.gguf",
+          "quant": "F32",
+          "size_bytes": 3104463040,
+          "sha256": "8c7044f7a0ab1787792380a4f3ebe0bc2ef63d205fcda4068031937dd568bf89"
+        },
+        {
+          "filename": "gigaam-multilingual-v2-e2e-rnnt-F16.gguf",
+          "quant": "F16",
+          "size_bytes": 1554223552,
+          "sha256": "84ca8885f3106a5ec6784cf4867206999582f225cbe848d56cb387c2b1e6d1b1"
+        },
+        {
+          "filename": "gigaam-multilingual-v2-e2e-rnnt-Q8_0.gguf",
+          "quant": "Q8_0",
+          "size_bytes": 827548800,
+          "sha256": "7918692c4479aef98a73df426df7d0487919676880f5ce667d8c484413cfaf03"
+        },
+        {
+          "filename": "gigaam-multilingual-v2-e2e-rnnt-Q6_K.gguf",
+          "quant": "Q6_K",
+          "size_bytes": 641640064,
+          "sha256": "a7c4609681531417e4d73eecb03fea3120310060aaf1d977510d34fee727b956"
+        },
+        {
+          "filename": "gigaam-multilingual-v2-e2e-rnnt-Q5_K_M.gguf",
+          "quant": "Q5_K_M",
+          "size_bytes": 555713664,
+          "sha256": "229689d98286bd7f17698f33b8f7c8839567d66b256e29813ad1ab601d090031"
+        },
+        {
+          "filename": "gigaam-multilingual-v2-e2e-rnnt-Q4_K_M.gguf",
+          "quant": "Q4_K_M",
+          "size_bytes": 465101952,
+          "sha256": "787de12c943d14c947376447260da75272e92a1ff3eb981203b3985fb82379b6"
+        }
+      ],
+      "default_quant": "Q8_0",
+      "recommended": false
+    },
+    {
       "id": "handy-computer/granite-speech-4.1-2b-nar-gguf",
       "revision": "ca53e8273416eb7e888f19bcebbcb9b6ab3edc17",
       "slug": "granite-speech-4.1-2b-nar",

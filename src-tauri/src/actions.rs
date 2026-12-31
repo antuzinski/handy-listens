@@ -495,6 +495,18 @@ impl ShortcutAction for TranscribeAction {
         let recording_start_time = Instant::now();
         match rm.try_start_recording(&binding_id, vad_policy, self.source) {
             Ok(readiness) => {
+                #[cfg(target_os = "windows")]
+                if settings.clipboard_handling
+                    != crate::settings::ClipboardHandling::CopyToClipboard
+                    && matches!(
+                        settings.paste_method,
+                        crate::settings::PasteMethod::CtrlV
+                            | crate::settings::PasteMethod::ShiftInsert
+                            | crate::settings::PasteMethod::CtrlShiftV
+                    )
+                {
+                    crate::clipboard::prepare_image();
+                }
                 debug!(
                     "Recording request accepted in {:?}; waiting for first microphone samples",
                     recording_start_time.elapsed()
@@ -763,8 +775,9 @@ impl ShortcutAction for TranscribeAction {
                                 if save_history {
                                     if let Err(err) = hm.save_entry(
                                         file_name,
-                                        transcription,
+                                        transcription.clone(),
                                         post_process,
+                                        transcription.trim().is_empty(),
                                         processed.post_processed_text.clone(),
                                         processed.post_process_prompt.clone(),
                                     ) {
@@ -846,6 +859,7 @@ impl ShortcutAction for TranscribeAction {
                                     file_name,
                                     String::new(),
                                     post_process,
+                                    false,
                                     None,
                                     None,
                                 ) {

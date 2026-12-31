@@ -436,7 +436,9 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
           ? t("settings.history.transcribing")
           : hasTranscription
             ? entry.transcription_text
-            : t("settings.history.transcriptionFailed")}
+            : entry.no_speech
+              ? t("settings.history.noSpeech", "No speech recognized")
+              : t("settings.history.transcriptionFailed")}
       </p>
 
       <AudioPlayer onLoadRequest={handleLoadAudio} className="w-full" />

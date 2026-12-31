@@ -1236,8 +1236,11 @@ impl TranscriptionManager {
 
         debug!("Audio vector length: {}", audio_len);
 
-        if audio.is_empty() {
-            debug!("Empty audio vector");
+        if crate::silence::is_near_silent(&audio) {
+            debug!(
+                "Skipping empty or near-silent batch ({} samples)",
+                audio.len()
+            );
             self.maybe_unload_immediately("empty audio");
             return Ok(String::new());
         }

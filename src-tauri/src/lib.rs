@@ -22,6 +22,7 @@ mod secure_input;
 mod settings;
 mod shortcut;
 mod signal_handle;
+mod silence;
 mod transcription_coordinator;
 mod tray;
 mod tray_i18n;
@@ -220,6 +221,12 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
     // Add managers to Tauri's managed state
     app_handle.manage(recording_manager.clone());
+    let warmup = recording_manager.clone();
+    std::thread::spawn(move || {
+        if let Err(err) = warmup.preload_vad() {
+            log::warn!("VAD warmup failed, will retry when recording: {err}");
+        }
+    });
     app_handle.manage(model_manager.clone());
     app_handle.manage(transcription_manager.clone());
     app_handle.manage(history_manager.clone());
@@ -959,7 +966,7 @@ pub fn run(cli_args: CliArgs) {
             let mut win_builder =
                 tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("/".into()))
                     .title("Handy Listens")
-                    .inner_size(680.0, 570.0)
+                    .inner_size(880.0, 680.0)
                     .min_inner_size(680.0, 570.0)
                     .resizable(true)
                     .maximizable(true)

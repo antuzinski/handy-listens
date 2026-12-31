@@ -110,47 +110,73 @@ fn save_clipboard_with_timeout() -> SavedClipboard {
     }
 }
 
-fn restore_clipboard(saved: SavedClipboard) {
+#[cfg(target_os = "windows")]
+fn clipboard_version() -> u32 {
+    unsafe { windows::Win32::System::DataExchange::GetClipboardSequenceNumber() }
+}
+
+// Ask delayed-rendering owners to materialize the image while the user speaks.
+// Never cache the contents: the user may copy something else before paste.
+#[cfg(target_os = "windows")]
+pub(crate) fn prepare_image() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static BUSY: AtomicBool = AtomicBool::new(false);
+    if BUSY.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    std::thread::spawn(|| {
+        if let Ok(mut clipboard) = ArboardClipboard::new() {
+            let _ = clipboard.get().image();
+        }
+        BUSY.store(false, Ordering::Release);
+    });
+}
+
+fn restore_clipboard(saved: SavedClipboard, version: u32) {
+    #[cfg(not(target_os = "windows"))]
+    let _ = version;
+    for attempt in 0..5 {
+        #[cfg(target_os = "windows")]
+        if version != 0 && clipboard_version() != version {
+            return;
+        }
+        if try_restore(&saved) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(20 << attempt));
+    }
+    warn!("Could not restore clipboard after retries");
+}
+
+fn try_restore(saved: &SavedClipboard) -> bool {
+    #[cfg(target_os = "linux")]
+    if let SavedClipboard::Text(text) = saved {
+        if is_wayland() && is_wl_copy_available() {
+            return write_clipboard_via_wl_copy(text).is_ok();
+        }
+    }
+    let Ok(mut clipboard) = ArboardClipboard::new() else {
+        return false;
+    };
     match saved {
-        SavedClipboard::Unavailable => {}
-        SavedClipboard::Empty => {
-            if let Ok(mut clipboard) = ArboardClipboard::new() {
-                let _ = clipboard.clear();
-            }
-        }
-        SavedClipboard::Text(text) => {
-            #[cfg(target_os = "linux")]
-            if is_wayland() && is_wl_copy_available() {
-                let _ = write_clipboard_via_wl_copy(&text);
-                return;
-            }
-            if let Ok(mut clipboard) = ArboardClipboard::new() {
-                let _ = clipboard.set_text(&text);
-            }
-        }
+        SavedClipboard::Unavailable => true,
+        SavedClipboard::Empty => clipboard.clear().is_ok(),
+        SavedClipboard::Text(text) => clipboard.set_text(text.as_str()).is_ok(),
         SavedClipboard::Image {
             rgba,
             width,
             height,
-        } => {
-            if let Ok(mut clipboard) = ArboardClipboard::new() {
-                let _ = clipboard.set_image(arboard::ImageData {
-                    bytes: Cow::Owned(rgba),
-                    width,
-                    height,
-                });
-            }
-        }
+        } => clipboard
+            .set_image(arboard::ImageData {
+                bytes: Cow::Borrowed(rgba.as_slice()),
+                width: *width,
+                height: *height,
+            })
+            .is_ok(),
         SavedClipboard::Html { html, alt_text } => {
-            if let Ok(mut clipboard) = ArboardClipboard::new() {
-                let _ = clipboard.set_html(&html, alt_text.as_ref());
-            }
+            clipboard.set_html(html.as_str(), alt_text.as_ref()).is_ok()
         }
-        SavedClipboard::Files(files) => {
-            if let Ok(mut clipboard) = ArboardClipboard::new() {
-                let _ = clipboard.set().file_list(&files);
-            }
-        }
+        SavedClipboard::Files(files) => clipboard.set().file_list(files).is_ok(),
     }
 }
 
@@ -214,6 +240,16 @@ fn paste_via_clipboard(
 
     // Write text to clipboard first
     write_text_to_clipboard(app_handle, text)?;
+    #[cfg(target_os = "windows")]
+    let version = clipboard_version();
+    #[cfg(not(target_os = "windows"))]
+    let version = 0;
+    #[cfg(target_os = "windows")]
+    let paste_delay_after_ms = if matches!(saved, SavedClipboard::Image { .. }) {
+        paste_delay_after_ms.max(400)
+    } else {
+        paste_delay_after_ms
+    };
 
     std::thread::sleep(Duration::from_millis(paste_delay_ms));
 
@@ -255,7 +291,7 @@ fn paste_via_clipboard(
     // freeze the hotkey pipeline.
     finish_clipboard_paste(paste_result, paste_delay_after_ms, move || {
         let start = Instant::now();
-        restore_clipboard(saved);
+        restore_clipboard(saved, version);
         if start.elapsed() > Duration::from_millis(500) {
             warn!("restore_clipboard took {:?}", start.elapsed());
         }
