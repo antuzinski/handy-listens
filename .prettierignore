@@ -19,3 +19,6 @@ src-tauri/src/catalog/catalog.json
 # Misc
 .DS_Store
 *.log
+
+# Keep the upstream native engine byte-for-byte identical
+vendor/transcribe-cpp-sys/

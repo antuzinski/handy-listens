@@ -57,7 +57,11 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
               // eslint-disable-next-line i18next/no-literal-string
               <span>{item.speed.toFixed(1)}MB/s</span>
             ) : showSpeed ? (
-              <span>{t("downloadInProgress")}</span>
+              <span>
+                {t("modelSelector.downloading", {
+                  percentage: Math.round(percentage),
+                })}
+              </span>
             ) : null}
           </div>
         )}
@@ -83,7 +87,7 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
         })}
       </div>
       <div className="text-xs text-text/60 min-w-fit">
-        {t("activeDownloads", { count: progress.length })}
+        {t("modelSelector.downloadingMultiple", { count: progress.length })}
       </div>
     </div>
   );

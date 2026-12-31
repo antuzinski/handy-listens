@@ -1,6 +1,4 @@
 {
-  "downloadInProgress": "Загрузка…",
-  "activeDownloads": "Загружается файлов: {{count}}",
   "tray": {
     "settings": "Настройки...",
     "checkUpdates": "Проверить обновления...",

@@ -70,6 +70,7 @@ export const LANGUAGES: Language[] = [
   { value: "mn", label: "Mongolian" },
   { value: "bs", label: "Bosnian" },
   { value: "kk", label: "Kazakh" },
+  { value: "ky", label: "Kyrgyz" },
   { value: "sq", label: "Albanian" },
   { value: "sw", label: "Swahili" },
   { value: "gl", label: "Galician" },
