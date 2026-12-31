@@ -173,9 +173,9 @@ fn try_restore(saved: &SavedClipboard) -> bool {
                 height: *height,
             })
             .is_ok(),
-        SavedClipboard::Html { html, alt_text } => {
-            clipboard.set_html(html.as_str(), alt_text.as_ref()).is_ok()
-        }
+        SavedClipboard::Html { html, alt_text } => clipboard
+            .set_html(html.as_str(), alt_text.as_deref())
+            .is_ok(),
         SavedClipboard::Files(files) => clipboard.set().file_list(files).is_ok(),
     }
 }
