@@ -574,6 +574,9 @@
         "description": "Sensibilitat de les correccions de paraules personalitzades"
       },
       "historyLimit": {
+        "confirmTitle": "Delete older entries?",
+        "confirmBody": "With a limit of {{limit}}, unsaved entries and their recordings will be deleted now: {{count}}. Saved entries are kept.",
+        "keep": "Keep entries",
         "title": "Límit de l'historial",
         "description": "Nombre màxim d'entrades de l'historial que es conservaran",
         "entries": "entrades"

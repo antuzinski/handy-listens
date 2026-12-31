@@ -108,11 +108,32 @@ pub async fn retry_history_entry_transcription(
 
 #[tauri::command]
 #[specta::specta]
+pub async fn count_history_over_limit(
+    app: AppHandle,
+    history_manager: State<'_, Arc<HistoryManager>>,
+    limit: usize,
+) -> Result<usize, String> {
+    if !matches!(
+        crate::settings::get_settings(&app).recording_retention_period,
+        crate::settings::RecordingRetentionPeriod::PreserveLimit
+    ) {
+        return Ok(0);
+    }
+    history_manager
+        .count_over_limit(limit)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
 pub async fn update_history_limit(
     app: AppHandle,
     history_manager: State<'_, Arc<HistoryManager>>,
     limit: usize,
 ) -> Result<(), String> {
+    if limit > 999_999 {
+        return Err("History limit exceeds 999999".into());
+    }
     crate::settings::update_settings(&app, |s| s.history_limit = limit);
 
     history_manager

@@ -560,6 +560,9 @@
         "description": "사용자 정의 단어 수정의 민감도"
       },
       "historyLimit": {
+        "confirmTitle": "Delete older entries?",
+        "confirmBody": "With a limit of {{limit}}, unsaved entries and their recordings will be deleted now: {{count}}. Saved entries are kept.",
+        "keep": "Keep entries",
         "title": "히스토리 제한",
         "description": "보관할 최대 히스토리 항목 수",
         "entries": "항목"

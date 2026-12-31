@@ -560,6 +560,9 @@
         "description": "Чувствителност при корекция на персонализирани думи"
       },
       "historyLimit": {
+        "confirmTitle": "Delete older entries?",
+        "confirmBody": "With a limit of {{limit}}, unsaved entries and their recordings will be deleted now: {{count}}. Saved entries are kept.",
+        "keep": "Keep entries",
         "title": "Лимит на историята",
         "description": "Максимален брой записи в историята за пазене",
         "entries": "записа"

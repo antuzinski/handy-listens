@@ -574,6 +574,9 @@
         "description": "Sensitivitas untuk koreksi kata khusus"
       },
       "historyLimit": {
+        "confirmTitle": "Delete older entries?",
+        "confirmBody": "With a limit of {{limit}}, unsaved entries and their recordings will be deleted now: {{count}}. Saved entries are kept.",
+        "keep": "Keep entries",
         "title": "Batas Riwayat",
         "description": "Jumlah maksimum entri riwayat yang disimpan",
         "entries": "entri"

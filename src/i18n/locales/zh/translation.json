@@ -560,6 +560,9 @@
         "description": "自定义词汇修正的灵敏度"
       },
       "historyLimit": {
+        "confirmTitle": "Delete older entries?",
+        "confirmBody": "With a limit of {{limit}}, unsaved entries and their recordings will be deleted now: {{count}}. Saved entries are kept.",
+        "keep": "Keep entries",
         "title": "历史记录上限",
         "description": "保留的最大历史条目数",
         "entries": "条"

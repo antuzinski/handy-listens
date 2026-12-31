@@ -574,6 +574,9 @@
         "description": "कस्टम शब्द सुधार की संवेदनशीलता"
       },
       "historyLimit": {
+        "confirmTitle": "Delete older entries?",
+        "confirmBody": "With a limit of {{limit}}, unsaved entries and their recordings will be deleted now: {{count}}. Saved entries are kept.",
+        "keep": "Keep entries",
         "title": "इतिहास की सीमा",
         "description": "ज़्यादा से ज़्यादा कितनी इतिहास एंट्री रखी जाएं",
         "entries": "एंट्री"

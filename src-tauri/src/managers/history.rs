@@ -383,6 +383,15 @@ impl HistoryManager {
         Ok(deleted_count)
     }
 
+    pub fn count_over_limit(&self, limit: usize) -> Result<usize> {
+        let count: usize = self.get_connection()?.query_row(
+            "SELECT count(*) FROM transcription_history WHERE saved = 0",
+            [],
+            |row| row.get(0),
+        )?;
+        Ok(count.saturating_sub(limit))
+    }
+
     fn cleanup_by_count(&self, limit: usize) -> Result<()> {
         let conn = self.get_connection()?;
 

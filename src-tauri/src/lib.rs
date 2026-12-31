@@ -781,6 +781,7 @@ pub fn run(cli_args: CliArgs) {
             commands::history::get_audio_file_path,
             commands::history::delete_history_entry,
             commands::history::retry_history_entry_transcription,
+            commands::history::count_history_over_limit,
             commands::history::update_history_limit,
             commands::history::update_recording_retention_period,
             helpers::clamshell::is_laptop,
@@ -1085,6 +1086,14 @@ pub fn run(cli_args: CliArgs) {
         })
         .on_window_event(|window, event| match event {
             tauri::WindowEvent::CloseRequested { api, .. } => {
+                #[cfg(not(target_os = "macos"))]
+                if window.label() == "main" {
+                    let app = window.app_handle();
+                    if !get_settings(app).show_tray_icon || app.state::<CliArgs>().no_tray {
+                        app.exit(0);
+                        return;
+                    }
+                }
                 api.prevent_close();
                 let _res = window.hide();
 

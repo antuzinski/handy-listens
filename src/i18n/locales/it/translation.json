@@ -560,6 +560,9 @@
         "description": "Sensibilità per la correzione delle parole personalizzate"
       },
       "historyLimit": {
+        "confirmTitle": "Delete older entries?",
+        "confirmBody": "With a limit of {{limit}}, unsaved entries and their recordings will be deleted now: {{count}}. Saved entries are kept.",
+        "keep": "Keep entries",
         "title": "Limite della Cronologia",
         "description": "Massimo numero di elementi da conservare nella cronologia",
         "entries": "elementi"

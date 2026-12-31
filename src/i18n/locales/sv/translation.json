@@ -560,6 +560,9 @@
         "description": "Känslighet för anpassade ordkorrigeringar"
       },
       "historyLimit": {
+        "confirmTitle": "Delete older entries?",
+        "confirmBody": "With a limit of {{limit}}, unsaved entries and their recordings will be deleted now: {{count}}. Saved entries are kept.",
+        "keep": "Keep entries",
         "title": "Historikgräns",
         "description": "Maximalt antal historikposter som ska sparas",
         "entries": "poster"

@@ -574,6 +574,9 @@
         "description": "Følsomhed for brugerdefinerede ordkorrektioner"
       },
       "historyLimit": {
+        "confirmTitle": "Delete older entries?",
+        "confirmBody": "With a limit of {{limit}}, unsaved entries and their recordings will be deleted now: {{count}}. Saved entries are kept.",
+        "keep": "Keep entries",
         "title": "Historikgrænse",
         "description": "Maksimalt antal historikposter, der skal beholdes",
         "entries": "poster"
